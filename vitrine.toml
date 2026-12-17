@@ -1,0 +1,62 @@
+# Configuration de la vitrine : projets montrés et textes courts.
+# Les pages longues sont dans contenu/<langue>/.
+
+[site]
+langues = ["fr", "en"]
+depot = "https://github.com/avent-2026-benjamin/17-la-vitrine"
+
+[site.fr]
+titre = "Benjamin — développeur"
+accroche = "Développeur en Belgique. Je construis des outils qui résolvent de vrais problèmes, avec l'IA comme accélérateur et des tests comme garde-fou."
+projets = "Projets"
+ia = "Comment je travaille avec l'IA"
+techniques = "Techniques"
+retour = "← Tous les projets"
+pied = "Site généré par un générateur Python maison et publié automatiquement à chaque push (tests → construction → déploiement)."
+code = "Code de ce site"
+
+[site.en]
+titre = "Benjamin — developer"
+accroche = "Developer based in Belgium. I build tools that solve real problems, with AI as an accelerator and tests as the safety net."
+projets = "Projects"
+ia = "How I work with AI"
+techniques = "Tech"
+retour = "← All projects"
+pied = "Built by a home-made Python generator and deployed automatically on every push (tests → build → deploy)."
+code = "Source of this site"
+
+[[projets]]
+slug = "tournee"
+image = "images/tournee-carte.webp"
+techniques = ["Python", "JavaScript", "Clarke & Wright", "2-opt / 3-opt", "Christofides", "LNS", "OSRM"]
+[projets.fr]
+titre = "La Tournée — planificateur de tournées"
+resume = "Répartir des livraisons entre plusieurs véhicules sur les routes belges, avec trafic, créneaux et dépôts multiples."
+alt = "Carte de Belgique avec deux tournées tracées par la route"
+[projets.en]
+titre = "The Round — delivery route planner"
+resume = "Split deliveries across a fleet on real Belgian roads, with traffic, time windows and multiple depots."
+alt = "Map of Belgium with two delivery routes drawn along real roads"
+
+[[projets]]
+slug = "tickets"
+image = "images/tickets-exemple.webp"
+techniques = ["JavaScript", "Node.js", "Claude (CLI)", "JSON Schema", "Évaluation"]
+[projets.fr]
+titre = "Lecteur de Tickets — l'IA lit, le code décide"
+resume = "Photo de ticket de caisse → données structurées, vérifiées par des règles déterministes avant tout usage."
+alt = "Ticket de caisse d'exemple dont le total ne correspond pas aux articles"
+[projets.en]
+titre = "Receipt Reader — AI reads, code decides"
+resume = "Receipt photo → structured data, checked by deterministic rules before anything uses it."
+alt = "Sample receipt whose total does not match its lines"
+
+[[projets]]
+slug = "majordome"
+techniques = ["Python", "MCP", "pytest", "RGPD / GDPR", "Audit"]
+[projets.fr]
+titre = "Le Majordome — un serveur MCP sûr"
+resume = "Donner à un agent IA l'accès à un organiseur personnel : périmètre étroit, confirmation, journal d'audit, données masquées."
+[projets.en]
+titre = "The Butler — a safe MCP server"
+resume = "Give an AI agent access to a personal organiser: narrow scope, confirmations, audit log, masked personal data."
