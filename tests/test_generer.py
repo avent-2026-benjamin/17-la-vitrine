@@ -123,6 +123,9 @@ class TestConfidentialite(unittest.TestCase):
         self.assertNotEqual(confidentialite("Benjamin Zorglub", interdits), [])
         self.assertEqual(confidentialite("Benjamin", interdits), [])
 
+    def test_url_de_police_n_est_pas_un_email(self):
+        self.assertEqual(confidentialite("family=Plex:opsz,wght@12..96,600"), [])
+
     def test_laisse_passer_le_texte_normal(self):
         self.assertEqual(confidentialite("Benjamin, développeur en Belgique. 3-opt, 52 villes, 2026-12-17."), [])
 
