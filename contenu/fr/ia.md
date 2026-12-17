@@ -23,3 +23,5 @@ En décembre 2026, j'ai construit un projet par jour avec un agent de code (Clau
 - **Chaque dépôt a une CI** qui lance les tests ; une branche rouge ne se fusionne pas, un push rouge ne se déploie pas. Ce site en est l'exemple.
 - **Tout processus répété deux fois devient un skill** versionné ; l'outillage (skills, hooks) vit dans un plugin testé comme n'importe quel projet.
 - **Utilisable sans l'IA d'abord** : l'outil marche seul, l'IA n'est qu'un accélérateur.
+
+Contact : demo-fuite@exemple.be
