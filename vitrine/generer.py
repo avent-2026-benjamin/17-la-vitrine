@@ -1,4 +1,4 @@
-"""Générateur de la vitrine : vitrine.toml + contenu/ + images/ → _site/ (HTML/CSS, sans JS).
+"""Générateur de la vitrine : vitrine.toml + contenu/ + images/ + demos/ → _site/ (HTML/CSS ; JS seulement dans demos/).
 
 Usage : python3 -m vitrine.generer [sortie]   (par défaut : _site)
 Tous les liens sont relatifs : le site marche sous https://<compte>.github.io/<dépôt>/.
@@ -9,13 +9,15 @@ import re
 import shutil
 import sys
 import tomllib
+from datetime import date
+from email.utils import format_datetime
 from pathlib import Path
 
 from vitrine.markdown import rendre
 
 # --- Confidentialité -------------------------------------------------------
 _FUITES = {
-    "e-mail": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
+    "e-mail": re.compile(r"[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"),
     "IBAN": re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\b"),
     "téléphone": re.compile(r"(?:\+32\s?|\b0)4\d{2}(?:[\s./]?\d{2}){3}\b"),
     "jeton GitHub": re.compile(r"\b(?:ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{20,}"),
@@ -39,6 +41,22 @@ def confidentialite(texte: str, mots_interdits=None) -> list[str]:
     return fuites
 
 
+def _date(iso: str):
+    from datetime import datetime, timezone
+    return datetime.combine(date.fromisoformat(iso), datetime.min.time(), tzinfo=timezone.utc)
+
+
+_MOIS = {"fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+                "novembre", "décembre"],
+         "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                "November", "December"]}
+
+
+def _mois(iso: str, lang: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{_MOIS[lang][d.month - 1]} {d.year}"
+
+
 # --- Gabarit ---------------------------------------------------------------
 def esc(t: str) -> str:
     return html.escape(t, quote=True)
@@ -47,6 +65,7 @@ def esc(t: str) -> str:
 def page(*, lang, racine, titre, corps, jumelle, textes, titre_site):
     autre = "en" if lang == "fr" else "fr"
     libelle_autre = "English" if autre == "en" else "Français"
+    rl = racine[3:] if lang == "en" else racine  # racine de la langue (FR : site, EN : en/)
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
@@ -57,12 +76,14 @@ def page(*, lang, racine, titre, corps, jumelle, textes, titre_site):
 <link rel="icon" href="{racine}images/icone.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{racine}style.css">
 <link rel="alternate" hreflang="{autre}" href="{jumelle}">
+<link rel="alternate" type="application/rss+xml" href="{rl}feed.xml" title="RSS">
 </head>
 <body>
 <header class="haut">
-<a class="marque" href="{racine}{'en/' if lang == 'en' else ''}index.html">{esc(titre_site)}</a>
+<a class="marque" href="{rl}index.html">{esc(titre_site)}</a>
 <nav>
-<a href="{racine}{'en/' if lang == 'en' else ''}ia.html">{esc(textes['ia'])}</a>
+<a href="{rl}ia.html">{esc(textes['ia'])}</a>
+<a href="{rl}cv.html">{esc(textes['cv'])}</a>
 <a class="langue" lang="{autre}" hreflang="{autre}" href="{jumelle}">{libelle_autre}</a>
 </nav>
 </header>
@@ -91,6 +112,8 @@ def construire(racine: Path, sortie: Path) -> list[Path]:
     sortie.mkdir(parents=True)
     shutil.copy(racine / "style.css", sortie / "style.css")
     shutil.copytree(racine / "images", sortie / "images")
+    if (racine / "demos").exists():
+        shutil.copytree(racine / "demos", sortie / "demos")
     (sortie / ".nojekyll").write_text("")
 
     ecrits = []
@@ -148,11 +171,16 @@ def construire(racine: Path, sortie: Path) -> list[Path]:
         for p in projets:
             tp = p[lang]
             md = (racine / "contenu" / lang / "projets" / f"{p['slug']}.md").read_text(encoding="utf-8")
+            demo = ""
+            if p.get("demo"):
+                demo = (f'<p class="demo"><a class="bouton" href="../{vers_racine}{esc(p["demo"])}">{esc(t["demo"])}</a>'
+                        f'<br><small>{esc(t["demo_note"])}</small></p>')
             corps = f"""<article>
 <p><a href="../index.html">{esc(t['retour'])}</a></p>
 <h1>{esc(tp['titre'])}</h1>
 <p class="resume">{esc(tp['resume'])}</p>
 {_etiquettes(p['techniques'])}
+{demo}
 {rendre(md)}
 <p><a href="../index.html">{esc(t['retour'])}</a></p>
 </article>"""
@@ -160,7 +188,51 @@ def construire(racine: Path, sortie: Path) -> list[Path]:
                    page(lang=lang, racine="../" + vers_racine, titre=f"{tp['titre']} — {t['titre']}", corps=corps,
                         jumelle=jumelle(f"projets/{p['slug']}.html", 1), textes=t, titre_site=t["titre"]))
 
-    fuites = [f"{f.relative_to(sortie)} → {x}" for f in ecrits for x in confidentialite(f.read_text(encoding="utf-8"))]
+        # CV imprimable, depuis les mêmes données
+        cv = conf.get("cv", {}).get(lang, {})
+        techniques = sorted({x for p in projets for x in p["techniques"]}, key=str.lower)
+        lignes_projets = "".join(
+            f'<li><strong><a href="projets/{esc(p["slug"])}.html">{esc(p[lang]["titre"])}</a></strong>'
+            f' <span class="date">({esc(_mois(p["date"], lang))})</span><br>{esc(p[lang]["resume"])}</li>'
+            for p in projets)
+        sections = "".join(f"<h2>{esc(sec['titre'])}</h2>\n{rendre(sec['texte'])}" for sec in cv.get("sections", []))
+        corps = f"""<article class="cv">
+<h1>{esc(t['titre'])}</h1>
+<p class="resume">{esc(t['accroche'])}</p>
+<p class="pas-imprime"><small>{esc(t['cv_imprimer'])}</small></p>
+<h2>{esc(t['projets'])}</h2>
+<ul>{lignes_projets}</ul>
+<h2>{esc(t['techniques'])}</h2>
+{_etiquettes(techniques)}
+{sections}
+<p class="impression-seulement"><small>{esc(site['url'])}</small></p>
+</article>"""
+        ecrire(f"{base}cv.html", page(lang=lang, racine=vers_racine, titre=f"CV — {t['titre']}", corps=corps,
+                                       jumelle=jumelle("cv.html", 0), textes=t, titre_site=t["titre"]))
+
+        # Flux RSS : un article par projet, liens absolus (exigés par RSS)
+        url_langue = site["url"] + base
+        articles = "".join(f"""
+<item>
+<title>{esc(p[lang]['titre'])}</title>
+<link>{url_langue}projets/{p['slug']}.html</link>
+<guid isPermaLink="true">{url_langue}projets/{p['slug']}.html</guid>
+<pubDate>{format_datetime(_date(p['date']))}</pubDate>
+<description>{esc(p[lang]['resume'])}</description>
+</item>""" for p in sorted(projets, key=lambda p: p["date"], reverse=True))
+        ecrire(f"{base}feed.xml", f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>{esc(t['titre'])}</title>
+<link>{url_langue}</link>
+<description>{esc(t['accroche'])}</description>
+<language>{lang}</language>{articles}
+</channel>
+</rss>
+""")
+
+    copies = [f for d in ("demos",) for f in (sortie / d).rglob("*") if f.is_file()] if (sortie / "demos").exists() else []
+    fuites = [f"{f.relative_to(sortie)} → {x}" for f in ecrits + copies for x in confidentialite(f.read_text(encoding="utf-8"))]
     if fuites:
         raise SystemExit("Données privées dans le site, construction refusée :\n" + "\n".join(fuites))
     return ecrits

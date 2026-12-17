@@ -46,3 +46,17 @@ li { margin: .2rem 0; }
 footer { margin-top: 3rem; padding-top: 1rem; padding-bottom: 2rem; border-top: 1px solid var(--ligne);
          color: var(--doux); font-size: .9rem; }
 footer a, .carte > a, article > p > a { display: inline-block; padding: .4rem 0; }
+.bouton { display: inline-block; background: var(--accent); color: var(--fond); font-weight: 700; text-decoration: none;
+          padding: .7rem 1.2rem; border-radius: 10px; }
+.demo small { color: var(--doux); }
+.cv ul li { margin: .5rem 0; }
+.date { color: var(--doux); }
+.impression-seulement { display: none; }
+@media print {
+  .haut, footer, .pas-imprime, .ia-lien { display: none; }
+  .impression-seulement { display: block; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  a { color: #000; text-decoration: none; }
+  .etiquettes li { border: 1px solid #999; background: none; }
+  h1 { margin-top: 0; }
+}
