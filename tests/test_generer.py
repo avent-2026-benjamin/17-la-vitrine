@@ -91,7 +91,10 @@ class TestSite(unittest.TestCase):
         self.assertIn(f'hreflang="fr" href="../../projets/{html.name}"', jumelle.read_text(encoding="utf-8"))
 
     def test_pas_de_javascript(self):
+        # Spécification V2 : seules les démos jouables (demos/) ont du JavaScript.
         for page in self.pages:
+            if "demos" in page.relative_to(self.sortie).parts:
+                continue
             self.assertNotIn("<script", page.read_text(encoding="utf-8"), page)
 
     def test_site_leger(self):
@@ -126,3 +129,46 @@ class TestConfidentialite(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPistesV2(unittest.TestCase):
+    """V2 : démo jouable, CV imprimable, flux RSS."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.sortie = Path(cls.tmp.name) / "_site"
+        construire(RACINE, cls.sortie)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_demo_tournee_publiee_et_liee(self):
+        self.assertTrue((self.sortie / "demos" / "tournee.html").exists())
+        for page in ["projets/tournee.html", "en/projets/tournee.html"]:
+            p = analyser(self.sortie / page)
+            self.assertTrue(any(l.endswith("demos/tournee.html") for l in p.liens), page)
+
+    def test_cv_imprimable_dans_les_deux_langues(self):
+        for page, accueil in [("cv.html", "index.html"), ("en/cv.html", "en/index.html")]:
+            html = (self.sortie / page).read_text(encoding="utf-8")
+            self.assertIn("@media print", (self.sortie / "style.css").read_text(encoding="utf-8"))
+            for p in ["La Tournée", "Lecteur de Tickets", "Majordome"] if page == "cv.html" else ["The Round", "Receipt Reader", "Butler"]:
+                self.assertIn(p, html, page)
+            self.assertIn("cv.html", "".join(analyser(self.sortie / accueil).liens), accueil)
+
+    def test_flux_rss_valide_avec_un_article_par_projet(self):
+        import xml.etree.ElementTree as ET
+        for flux, base in [("feed.xml", ""), ("en/feed.xml", "en/")]:
+            canal = ET.parse(self.sortie / flux).getroot().find("channel")
+            articles = canal.findall("item")
+            self.assertEqual(len(articles), 3, flux)
+            for a in articles:
+                lien = a.findtext("link")
+                self.assertTrue(lien.startswith("https://"), lien)
+                self.assertIn(f"/{base}projets/", lien)
+                self.assertTrue(a.findtext("pubDate"))
+                self.assertTrue(a.findtext("guid"))
+            html = (self.sortie / base / "index.html").read_text(encoding="utf-8")
+            self.assertIn('type="application/rss+xml" href="feed.xml"', html)
