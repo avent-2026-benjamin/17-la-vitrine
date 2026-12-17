@@ -1,4 +1,4 @@
-# Tests à chaque push et chaque PR ; construction + déploiement Pages seulement sur main, et seulement si les tests passent.
+# Tests + Lighthouse à chaque push et chaque PR ; construction + déploiement Pages seulement sur main, et seulement si les tests passent.
 # Versions des actions vérifiées le 2026-12-17 (dernières releases GitHub).
 name: Tests et déploiement
 
@@ -25,6 +25,12 @@ jobs:
           python-version: "3.12"
       - name: Tests
         run: python -m unittest -v
+      - name: Construire pour la mesure
+        run: python -m vitrine.generer _site
+      # Lighthouse : performance ≥ 90, accessibilité ≥ 95, bonnes pratiques ≥ 90, SEO ≥ 90 (seuils dans lighthouserc.json).
+      # @lhci/cli 0.17.0 = dernière version npm au 2026-12-17.
+      - name: Lighthouse
+        run: npx -y @lhci/cli@0.17.0 autorun --collect.settings.chromeFlags="--headless=new --no-sandbox"
 
   construire:
     needs: tests

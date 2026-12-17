@@ -62,7 +62,7 @@ def esc(t: str) -> str:
     return html.escape(t, quote=True)
 
 
-def page(*, lang, racine, titre, corps, jumelle, textes, titre_site):
+def page(*, lang, racine, titre, corps, jumelle, textes, titre_site, chemin):
     autre = "en" if lang == "fr" else "fr"
     libelle_autre = "English" if autre == "en" else "Français"
     rl = racine[3:] if lang == "en" else racine  # racine de la langue (FR : site, EN : en/)
@@ -75,7 +75,9 @@ def page(*, lang, racine, titre, corps, jumelle, textes, titre_site):
 <meta name="description" content="{esc(textes['accroche'])}">
 <link rel="icon" href="{racine}images/icone.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{racine}style.css">
-<link rel="alternate" hreflang="{autre}" href="{jumelle}">
+<link rel="canonical" href="{textes['url']}{'en/' if lang == 'en' else ''}{chemin}">
+<link rel="alternate" hreflang="fr" href="{textes['url']}{chemin}">
+<link rel="alternate" hreflang="en" href="{textes['url']}en/{chemin}">
 <link rel="alternate" type="application/rss+xml" href="{rl}feed.xml" title="RSS">
 </head>
 <body>
@@ -125,7 +127,7 @@ def construire(racine: Path, sortie: Path) -> list[Path]:
         ecrits.append(f)
 
     for lang in site["langues"]:
-        t = dict(site[lang], depot=site["depot"])
+        t = dict(site[lang], depot=site["depot"], url=site["url"])
         base = "" if lang == "fr" else "en/"  # dossier de la langue
         vers_racine = "" if lang == "fr" else "../"  # de l'accueil vers la racine du site
         autre_base = "en/" if lang == "fr" else ""
@@ -159,13 +161,13 @@ def construire(racine: Path, sortie: Path) -> list[Path]:
 </section>
 <section class="ia-lien"><a href="ia.html">{esc(t['ia'])} →</a></section>"""
         ecrire(f"{base}index.html", page(lang=lang, racine=vers_racine, titre=t["titre"], corps=corps,
-                                          jumelle=jumelle("index.html", 0), textes=t, titre_site=t["titre"]))
+                                          jumelle=jumelle("index.html", 0), chemin="index.html", textes=t, titre_site=t["titre"]))
 
         # Comment je travaille avec l'IA
         md = (racine / "contenu" / lang / "ia.md").read_text(encoding="utf-8")
         corps = f'<article><h1>{esc(t["ia"])}</h1>\n{rendre(md)}\n<p><a href="index.html">{esc(t["retour"])}</a></p></article>'
         ecrire(f"{base}ia.html", page(lang=lang, racine=vers_racine, titre=f"{t['ia']} — {t['titre']}", corps=corps,
-                                       jumelle=jumelle("ia.html", 0), textes=t, titre_site=t["titre"]))
+                                       jumelle=jumelle("ia.html", 0), chemin="ia.html", textes=t, titre_site=t["titre"]))
 
         # Une page par projet
         for p in projets:
@@ -186,7 +188,7 @@ def construire(racine: Path, sortie: Path) -> list[Path]:
 </article>"""
             ecrire(f"{base}projets/{p['slug']}.html",
                    page(lang=lang, racine="../" + vers_racine, titre=f"{tp['titre']} — {t['titre']}", corps=corps,
-                        jumelle=jumelle(f"projets/{p['slug']}.html", 1), textes=t, titre_site=t["titre"]))
+                        jumelle=jumelle(f"projets/{p['slug']}.html", 1), chemin=f"projets/{p['slug']}.html", textes=t, titre_site=t["titre"]))
 
         # CV imprimable, depuis les mêmes données
         cv = conf.get("cv", {}).get(lang, {})
@@ -208,7 +210,7 @@ def construire(racine: Path, sortie: Path) -> list[Path]:
 <p class="impression-seulement"><small>{esc(site['url'])}</small></p>
 </article>"""
         ecrire(f"{base}cv.html", page(lang=lang, racine=vers_racine, titre=f"CV — {t['titre']}", corps=corps,
-                                       jumelle=jumelle("cv.html", 0), textes=t, titre_site=t["titre"]))
+                                       jumelle=jumelle("cv.html", 0), chemin="cv.html", textes=t, titre_site=t["titre"]))
 
         # Flux RSS : un article par projet, liens absolus (exigés par RSS)
         url_langue = site["url"] + base
