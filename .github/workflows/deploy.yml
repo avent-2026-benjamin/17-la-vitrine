@@ -1,10 +1,9 @@
-# Tests + Lighthouse à chaque push et chaque PR ; construction + déploiement Pages seulement sur main, et seulement si les tests passent.
+# Tests + Lighthouse à chaque push (toutes branches) et chaque PR ; construction + déploiement Pages seulement sur main, et seulement si les tests passent.
 # Versions des actions vérifiées le 2026-12-17 (dernières releases GitHub).
 name: Tests et déploiement
 
 on:
-  push:
-    branches: [main]
+  push:            # toutes les branches : tests partout, déploiement seulement depuis main (voir `construire`)
   pull_request:
   workflow_dispatch:
 
