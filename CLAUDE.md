@@ -5,7 +5,7 @@ Portfolio public (dépôt PUBLIC `avent-2026-benjamin/17-la-vitrine`, GitHub Pag
 - Tests : `python3 -m unittest`
 - Construire : `python3 -m vitrine.generer` → `_site/`
 - Voir : `python3 -m http.server 8765 -d _site` puis `/atelier:verif http://127.0.0.1:8765/index.html --scenario outils/scenario.py` (pas en file:// : verif copie la page)
-- Logs de CI (dépôt public, sans jeton) : `curl -s https://api.github.com/repos/avent-2026-benjamin/17-la-vitrine/actions/runs?per_page=3`, puis `…/actions/jobs/<id>/logs` (redirige vers le log brut)
+- Logs de CI (dépôt public, sans jeton) : `curl -s https://api.github.com/repos/avent-2026-benjamin/17-la-vitrine/actions/runs?per_page=3`, puis `…/actions/runs/<id>/jobs` (étape en échec) et `…/check-runs/<job id>/annotations` (message d'erreur). Le log brut `…/jobs/<id>/logs` exige un jeton (403).
 
 ## Architecture
 - `vitrine.toml` (projets + textes FR/EN) → `vitrine/generer.py` (pages, liens relatifs, contrôle de confidentialité) → `_site/`
